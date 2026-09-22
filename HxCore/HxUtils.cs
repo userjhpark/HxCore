@@ -2157,6 +2157,41 @@ namespace HxCore
             return Result;
         }
 
+        #region 임시 폴더 경로
+        private string _tempDirPath = null;
+        public string TempDirPath
+        {
+            get
+            {
+                if (_tempDirPath.IsNullOrWhiteSpaceEx() == true)
+                {
+                    SetTempDirPathToDefault();
+                }
+                return _tempDirPath;
+            }
+        }
+        public void ClearTempDirPath()
+        {
+            _tempDirPath = null;
+        }
+        public void SetTempDirPath(string path)
+        {
+            if (path.IsNullOrWhiteSpaceEx() != true)
+            {
+                _tempDirPath = path;
+            }
+        }
 
+        public void SetTempDirPathToDefault()
+        {
+            string strTempDirPath = Path.GetTempPath();
+
+            if (strTempDirPath.IsNullOrWhiteSpaceEx() == true)
+            {
+                strTempDirPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HiBiz", "Temp");
+            }
+            SetTempDirPath(strTempDirPath);
+        }
+        #endregion
     }
 }
