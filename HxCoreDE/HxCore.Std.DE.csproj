@@ -12,7 +12,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="DevExpress.Document.Processor" Version="22.2.14">
+    <PackageReference Include="DevExpress.Document.Processor" Version="22.2.15">
       <GeneratePathProperty></GeneratePathProperty>
       <PrivateAssets>All</PrivateAssets>
     </PackageReference>

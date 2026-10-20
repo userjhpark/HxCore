@@ -28,14 +28,14 @@ namespace HxCore
         public const string _NCSI_MSFT_NCSI_URL_ = "http://www.msftncsi.com/ncsi.txt";
         protected const string _NCSI_MSFT_NCSI_RESULT_ = "Microsoft NCSI";
 
-        public const string _NCSI_HTENC_URL_ = "http://www.htenc.co.kr/api/ncsi/";
-        protected const string _NCSI_HTENC_RESULT_ = "Hi-Tech Engineering Co.,Ltd. - NCSI";
+        //public const string _NCSI_HTENC_URL_ = "http://www.htenc.co.kr/api/ncsi/";
+        //protected const string _NCSI_HTENC_RESULT_ = "Hi-Tech Engineering Co.,Ltd. - NCSI";
 
         protected const string _NCSI_DNS_HOST_ = "dns.msftncsi.com";
         protected const string _NCSI_DNS_IP_ADDRESS_ = "131.107.255.255";
 
         public const string _CHECKIP_IPINFO_URL_ = "https://ipinfo.io/ip";
-        public const string _CHECKIP_HTENC_URL_ = "http://www.htenc.co.kr/api/ip/";
+        //public const string _CHECKIP_HTENC_URL_ = "http://www.htenc.co.kr/api/ip/";
         public const string _CHECKIP_DYNDNS_URL_ = "http://checkip.dyndns.org";
         public const string _CHECKIP_IPAPI_URL_ = "http://ip-api.com/csv";
         public static string GetClientContent(string uri)
@@ -167,12 +167,13 @@ namespace HxCore
                         ip = webClient.DownloadString(_CHECKIP_IPINFO_URL_);
                         Result = Regex.Replace(ip.Trim(), @"\t|\n|\r", String.Empty);
                     }
-
+                    /*
                     if (Result.IsNullOrWhiteSpaceEx() || Result?.IsRegexMatchEx(_REGEX_IPv4_PATTERN_) != true)
                     {
                         ip = webClient.DownloadString(_CHECKIP_HTENC_URL_);
                         Result = Regex.Replace(ip.Trim(), @"\t|\n|\r", String.Empty);
                     }
+                    */
 
                     if (Result.IsNullOrWhiteSpaceEx() || Result?.IsRegexMatchEx(_REGEX_IPv4_PATTERN_) != true)
                     {
@@ -292,31 +293,61 @@ namespace HxCore
             {
                 if (GetIsNetworkAvailable() == true)
                 {
+                    /** 
+                     * 네트워크 DLP에서 차단되는 경우발생하여 뒤로 이동하고 `DNS IP체크 → MS Connect Test → MS MCSI 확인 → 외부 공인 IP 확인 순서`로 바꿈 (2026-10-19 by JHP) 
+                     **/
+
                     //http://www.csharpstudy.com/Tip/Tip-network-connectivity.aspx
                     string result;
+                    /*
                     result = webClient.DownloadString(_NCSI_HTENC_URL_);
                     if (result == _NCSI_HTENC_RESULT_)
                     {
                         return true;
                     }
+                    */
 
-                    result = webClient.DownloadString(_NCSI_MSFT_NCSI_URL_);
-                    if (result == _NCSI_MSFT_NCSI_RESULT_)
+                    try
                     {
-                        return true;
+                        // Check NCSI DNS IP
+                        var dnsHost = Dns.GetHostEntry(_NCSI_DNS_HOST_);
+                        if (dnsHost.AddressList.Count() > 0 && dnsHost.AddressList[0].ToString().Trim() == _NCSI_DNS_IP_ADDRESS_)
+                        {
+                            return true;
+                        }
+                    }
+                    catch (Exception exCheck)
+                    {
+                        Debug.WriteLine(exCheck.Message);
+                        //throw;
                     }
 
-                    result = webClient.DownloadString(_NCSI_MSFT_CONN_URL_);
-                    if (result == _NCSI_MSFT_CONN_RESULT_)
+                    try
                     {
-                        return true;
+                        result = webClient.DownloadString(_NCSI_MSFT_CONN_URL_);
+                        if (result == _NCSI_MSFT_CONN_RESULT_)
+                        {
+                            return true;
+                        }
+                    }
+                    catch (Exception exCheck)
+                    {
+                        Debug.WriteLine(exCheck.Message);
+                        //throw;
                     }
 
-                    // Check NCSI DNS IP
-                    var dnsHost = Dns.GetHostEntry(_NCSI_DNS_HOST_);
-                    if (dnsHost.AddressList.Count() > 0 && dnsHost.AddressList[0].ToString().Trim() == _NCSI_DNS_IP_ADDRESS_)
+                    try
                     {
-                        return true;
+                        result = webClient.DownloadString(_NCSI_MSFT_NCSI_URL_);
+                        if (result == _NCSI_MSFT_NCSI_RESULT_)
+                        {
+                            return true;
+                        }
+                    }
+                    catch (Exception exCheck)
+                    {
+                        Debug.WriteLine(exCheck.Message);
+                        //throw;
                     }
 
                     string ip = GetUserGlobalAddress();
@@ -328,7 +359,7 @@ namespace HxCore
             }
             catch (Exception ex)
             {
-                Debug.WriteLine(ex);
+                Debug.WriteLine(ex.Message);
                 //try
                 //{
                 //    string result = webClient.DownloadString(_DYNDNS_TEST_URL_);
