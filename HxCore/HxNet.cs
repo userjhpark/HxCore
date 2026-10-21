@@ -294,7 +294,7 @@ namespace HxCore
                 if (GetIsNetworkAvailable() == true)
                 {
                     /** 
-                     * 네트워크 DLP에서 차단되는 경우발생하여 뒤로 이동하고 `DNS IP체크 → MS Connect Test → MS MCSI 확인 → 외부 공인 IP 확인 순서`로 바꿈 (2026-10-19 by JHP) 
+                     * 네트워크 DLP에서 차단되는 경우발생하여 뒤로 이동하고 `DNS IP체크 → 외부 공인 IP 확인 순서 → MS Connect Test → MS MCSI 확인`로 바꿈 (2026-10-19 by JHP) 
                      **/
 
                     //http://www.csharpstudy.com/Tip/Tip-network-connectivity.aspx
@@ -319,7 +319,21 @@ namespace HxCore
                     catch (Exception exCheck)
                     {
                         Debug.WriteLine(exCheck.Message);
-                        //throw;
+                        throw exCheck;
+                    }
+
+                    try
+                    {
+                        string ip = GetUserGlobalAddress();
+                        if (ip.IsNullOrWhiteSpaceEx() != true)
+                        {
+                            return true;
+                        }
+                    }
+                    catch (Exception exCheck)
+                    {
+                        Debug.WriteLine(exCheck.Message);
+                        throw exCheck;
                     }
 
                     try
@@ -333,7 +347,7 @@ namespace HxCore
                     catch (Exception exCheck)
                     {
                         Debug.WriteLine(exCheck.Message);
-                        //throw;
+                        throw exCheck;
                     }
 
                     try
@@ -347,14 +361,10 @@ namespace HxCore
                     catch (Exception exCheck)
                     {
                         Debug.WriteLine(exCheck.Message);
-                        //throw;
+                        throw exCheck;
                     }
 
-                    string ip = GetUserGlobalAddress();
-                    if (ip.IsNullOrWhiteSpaceEx() != true)
-                    {
-                        return true;
-                    }
+                    
                 }
             }
             catch (Exception ex)
