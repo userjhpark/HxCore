@@ -1186,6 +1186,63 @@ namespace HxCore.Win.PDFXE
                 return Result;
             }
         }
+        /*
+        public bool HasComDynamicProperty(dynamic comObject, string propertyName)
+        {
+            try
+            {
+                // InvokeMember를 통해 속성 읽기(GetProperty) 시도
+                comObject.GetType().InvokeMember(
+                    propertyName,
+                    System.Reflection.BindingFlags.GetProperty,
+                    null,
+                    comObject,
+                    null);
+                return true;
+            }
+            catch (MissingMemberException)
+            {
+                return false;
+            }
+            catch (Exception)
+            {
+                // 기타 예외 처리 (권한 문제, 인자 필요 등)
+                return false;
+            }
+        }
+        [ComImport]
+        [Guid("00020400-0000-0000-C000-000000000046")]
+        [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        private interface IDispatch
+        {
+            int GetTypeInfoCount();
+            [return: MarshalAs(UnmanagedType.Interface)]
+            object GetTypeInfo([In, MarshalAs(UnmanagedType.U4)] int iTInfo, [In, MarshalAs(UnmanagedType.U4)] int lcid);
+            [PreserveSig]
+            int GetIDsOfNames(
+                [In] ref Guid riid,
+                [In, MarshalAs(UnmanagedType.LPArray)] string[] rgszNames,
+                [In, MarshalAs(UnmanagedType.U4)] int cNames,
+                [In, MarshalAs(UnmanagedType.U4)] int lcid,
+                [Out, MarshalAs(UnmanagedType.LPArray)] int[] rgDispId);
+        }
+        public static bool HasComObjectProperty(object comObject, string propertyName)
+        {
+            if (comObject == null || !Marshal.IsComObject(comObject))
+                return false;
+
+            if (comObject is IDispatch dispatch)
+            {
+                Guid iidNull = Guid.Empty;
+                int[] dispIds = new int[1];
+                // 0 (S_OK)이 반환되면 해당 이름의 멤버(속성 또는 메서드)가 존재함
+                int hr = dispatch.GetIDsOfNames(ref iidNull, new[] { propertyName }, 1, 0, dispIds);
+                return hr == 0;
+            }
+
+            return false;
+        }
+        */
         public List<HxEmbeddedFileRec> GetEmbeddedFiles()
         {
             List<HxEmbeddedFileRec> Result = null;
@@ -1227,9 +1284,20 @@ namespace HxCore.Win.PDFXE
                         rec.UnCompressedSize = UnCompressedSize;
                         rec.CompressedSize = CompressedSize;
                         rec.Size = $"{CompressedSize.ToSize2HumanSizeStringEx()} ({UnCompressedSize.ToNumberStringEx()} bytes)";
-                        DateTime ModificationDate = atch.EmbeddedFile.ModificationDate;
-                        rec.RegDate = atch.EmbeddedFile.CreationDate;
-                        rec.ModDate = atch.EmbeddedFile.ModificationDate;
+
+                        bool bCreationDateProperty = HxWinUtils.HasComDynamicProperty(atch.EmbeddedFile, "CreationDate");
+                        if (bCreationDateProperty == true)
+                        {
+                            rec.RegDate = atch.EmbeddedFile.CreationDate;
+                        }
+
+                        bool bModificationDateProperty = HxWinUtils.HasComDynamicProperty(atch.EmbeddedFile, "ModificationDate");
+                        if (bModificationDateProperty == true)
+                        {
+                            //DateTime ModificationDate = atch.EmbeddedFile.ModificationDate;
+                            rec.ModDate = atch.EmbeddedFile.ModificationDate;
+                        }
+                        
                         rec.Location = HxEmbeddedFileRec._UDF_Location_EmbeddedFile_;
                         rec.PageIndex = -1;
                         rec.EmbedIndex = i.ToIntEx();

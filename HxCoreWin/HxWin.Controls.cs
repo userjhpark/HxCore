@@ -41,5 +41,67 @@ namespace HxCore.Win
             return Result;
         }
         #endregion
+
+        #region COM Property
+
+        public static bool HasComDynamicProperty(dynamic comObject, string propertyName)
+        {
+            try
+            {
+                // InvokeMember를 통해 속성 읽기(GetProperty) 시도
+                comObject.GetType().InvokeMember(
+                    propertyName,
+                    System.Reflection.BindingFlags.GetProperty,
+                    null,
+                    comObject,
+                    null);
+                return true;
+            }
+            catch (MissingMemberException)
+            {
+                return false;
+            }
+            catch (Exception)
+            {
+                // 기타 예외 처리 (권한 문제, 인자 필요 등)
+                return false;
+            }
+        }
+        [System.Runtime.InteropServices.ComImport]
+        [System.Runtime.InteropServices.Guid("00020400-0000-0000-C000-000000000046")]
+        [System.Runtime.InteropServices.InterfaceType(System.Runtime.InteropServices.ComInterfaceType.InterfaceIsIUnknown)]
+
+        public interface IDispatch
+        {
+            int GetTypeInfoCount();
+            [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Interface)]
+            object GetTypeInfo([System.Runtime.InteropServices.In, System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.U4)] int iTInfo, [System.Runtime.InteropServices.In, System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.U4)] int lcid);
+            [System.Runtime.InteropServices.PreserveSig]
+            int GetIDsOfNames(
+                [System.Runtime.InteropServices.In] ref Guid riid,
+                [System.Runtime.InteropServices.In, System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.LPArray)] string[] rgszNames,
+                [System.Runtime.InteropServices.In, System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.U4)] int cNames,
+                [System.Runtime.InteropServices.In, System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.U4)] int lcid,
+                [System.Runtime.InteropServices.Out, System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.LPArray)] int[] rgDispId);
+        }
+
+        public static bool HasComObjectProperty(object comObject, string propertyName)
+        {
+            if (comObject == null || !System.Runtime.InteropServices.Marshal.IsComObject(comObject))
+                return false;
+
+            if (comObject is IDispatch dispatch)
+            {
+                Guid iidNull = Guid.Empty;
+                int[] dispIds = new int[1];
+                // 0 (S_OK)이 반환되면 해당 이름의 멤버(속성 또는 메서드)가 존재함
+                int hr = dispatch.GetIDsOfNames(ref iidNull, new[] { propertyName }, 1, 0, dispIds);
+                return hr == 0;
+            }
+
+            return false;
+        }
+
+        #endregion
     }
 }

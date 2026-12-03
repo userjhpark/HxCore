@@ -416,7 +416,7 @@ Result = true;
 
 
         #endregion
-
+        
         #region Custom Property
         // <summary>
         /// Uses reflection to get the field value from an object.
@@ -850,6 +850,10 @@ Result = true;
             }
             return Result;
         }
+
+
         #endregion
+
+        
     }
 }
